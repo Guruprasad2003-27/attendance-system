@@ -1,0 +1,24 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Departments – AttendX{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <a href="{% url 'add_department' %}" class="btn btn-primary-custom"><i class="fas fa-plus me-2"></i>Add Department</a>
+</div>
+<div class="row g-3">
+{% for d in departments %}
+<div class="col-md-4 col-lg-3">
+  <div class="card p-3 text-center">
+    <div style="width:56px;height:56px;border-radius:12px;background:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto .75rem;color:#fff;font-weight:800;font-size:1.1rem;">{{ d.code }}</div>
+    <h6 class="fw-700 mb-1">{{ d.name }}</h6>
+    <div class="d-flex justify-content-center gap-3 mt-2" style="font-size:.8rem;color:#64748b;">
+      <span><i class="fas fa-user-graduate me-1"></i>{{ d.student_count }}</span>
+      <span><i class="fas fa-chalkboard-teacher me-1"></i>{{ d.teacher_count }}</span>
+      <span><i class="fas fa-book me-1"></i>{{ d.subject_count }}</span>
+    </div>
+  </div>
+</div>
+{% empty %}<p class="text-muted">No departments. <a href="{% url 'add_department' %}">Add one</a>.</p>
+{% endfor %}
+</div>
+{% endblock %}

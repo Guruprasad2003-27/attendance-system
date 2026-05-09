@@ -1,0 +1,109 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Teacher Dashboard – AttendX{% endblock %}
+{% block page_title %}Teacher Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-primary-grad">
+      <p>Total Sessions</p><h3>{{ total_sessions }}</h3>
+      <div class="bg-icon"><i class="fas fa-calendar"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-green-grad">
+      <p>Today's Sessions</p><h3>{{ today_sessions.count }}</h3>
+      <div class="bg-icon"><i class="fas fa-clock"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-accent-grad">
+      <p>My Subjects</p><h3>{{ teacher.subjects.count }}</h3>
+      <div class="bg-icon"><i class="fas fa-book"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-purple-grad">
+      <p>Department</p>
+      <h3 style="font-size:1.1rem;margin-top:.3rem;">{{ teacher.department.code }}</h3>
+      <div class="bg-icon"><i class="fas fa-building"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-700 mb-0"><i class="fas fa-history me-2 text-primary"></i>Recent Sessions</h6>
+        <a href="{% url 'take_attendance' %}" class="btn-primary-custom btn btn-sm">+ New Session</a>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th>Subject</th><th>Date</th><th>Department</th><th>Semester</th><th>Topic</th></tr></thead>
+          <tbody>
+          {% for s in recent_sessions %}
+          <tr>
+            <td><strong>{{ s.subject.name }}</strong></td>
+            <td>{{ s.date|date:"d M Y" }}</td>
+            <td>{{ s.department.code }}</td>
+            <td>Sem {{ s.semester }}</td>
+            <td><small>{{ s.topic|default:"—" }}</small></td>
+          </tr>
+          {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">No sessions yet. <a href="{% url 'take_attendance' %}">Take attendance</a></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-3">
+      <h6 class="fw-700 mb-3"><i class="fas fa-chart-pie me-2 text-primary"></i>Subject Attendance Overview</h6>
+      <canvas id="subjectChart" height="90"></canvas>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-3 mb-3">
+      <h6 class="fw-700 mb-3"><i class="fas fa-book-open me-2 text-primary"></i>My Subjects</h6>
+      {% for stat in subject_stats %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between mb-1">
+          <span style="font-size:.82rem;font-weight:600;">{{ stat.subject.name }}</span>
+          <span class="{% if stat.avg_attendance >= 75 %}pct-good{% elif stat.avg_attendance >= 60 %}pct-warning{% else %}pct-danger{% endif %}">{{ stat.avg_attendance }}%</span>
+        </div>
+        <div class="pct-bar">
+          <div class="pct-bar-fill" style="width:{{ stat.avg_attendance }}%;background:{% if stat.avg_attendance >= 75 %}#10b981{% elif stat.avg_attendance >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+        </div>
+        <small class="text-muted">{{ stat.sessions }} sessions</small>
+      </div>
+      {% empty %}<p class="text-muted text-center py-2" style="font-size:.875rem;">No subjects assigned yet</p>
+      {% endfor %}
+    </div>
+
+    <div class="card p-3">
+      <h6 class="fw-700 mb-3"><i class="fas fa-bolt me-2 text-warning"></i>Quick Actions</h6>
+      <div class="d-grid gap-2">
+        <a href="{% url 'take_attendance' %}" class="btn btn-primary-custom"><i class="fas fa-clipboard-check me-2"></i>Take Attendance</a>
+        <a href="{% url 'attendance_report' %}" class="btn btn-accent"><i class="fas fa-file-excel me-2"></i>View Reports</a>
+        <a href="{% url 'student_list' %}" class="btn btn-outline-secondary"><i class="fas fa-users me-2"></i>View Students</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const labels = [{% for s in subject_stats %}'{{ s.subject.name }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+const data = [{% for s in subject_stats %}{{ s.avg_attendance }}{% if not forloop.last %},{% endif %}{% endfor %}];
+new Chart(document.getElementById('subjectChart'), {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{ label: 'Avg Attendance %', data: data,
+      backgroundColor: data.map(v => v>=75?'#10b981':v>=60?'#f59e0b':'#ef4444'),
+      borderRadius: 6 }]
+  },
+  options: { responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,max:100}} }
+});
+</script>
+{% endblock %}

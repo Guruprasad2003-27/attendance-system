@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard – AttendX{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+
+{% block content %}
+{% if not profile %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle me-2"></i>
+  Your student profile is not configured yet. Please contact your administrator.
+</div>
+{% else %}
+
+<div class="page-header">
+  <div>
+    <h1>Hello, {{ request.user.first_name }} 👋</h1>
+    <p>{{ profile.roll_number }} · {{ profile.department }} · Semester {{ profile.semester }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'apply_leave' %}" class="btn-primary-custom">
+      <i class="bi bi-plus-circle"></i> Apply Leave
+    </a>
+    <a href="{% url 'student_detail' profile.pk %}?export=excel" class="btn btn-outline-success btn-sm d-flex align-items-center gap-1">
+      <i class="bi bi-download"></i> Export Report
+    </a>
+  </div>
+</div>
+
+<!-- Overall Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-calendar3"></i></div>
+      <div>
+        <div class="stat-label">Total Classes</div>
+        <div class="stat-value">{{ overall.total }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-check-circle"></i></div>
+      <div>
+        <div class="stat-label">Present</div>
+        <div class="stat-value">{{ overall.present }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="bi bi-x-circle"></i></div>
+      <div>
+        <div class="stat-label">Absent</div>
+        <div class="stat-value">{{ overall.absent }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon {% if overall.percentage >= 75 %}green{% elif overall.percentage >= 60 %}yellow{% else %}red{% endif %}">
+        <i class="bi bi-percent"></i>
+      </div>
+      <div>
+        <div class="stat-label">Overall %</div>
+        <div class="stat-value">{{ overall.percentage }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Subject-wise Attendance -->
+  <div class="col-lg-7">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-book text-primary"></i> Subject-wise Attendance</div>
+      </div>
+      <div class="section-card-body">
+        {% for stat in subject_stats %}
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <div>
+              <span class="fw-600">{{ stat.subject.name }}</span>
+              <span class="text-muted ms-2" style="font-size:12px">{{ stat.subject.code }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <small class="text-muted">{{ stat.present }}/{{ stat.total }}</small>
+              {% if stat.status == 'good' %}
+              <span class="badge bg-success">Good</span>
+              {% elif stat.status == 'warning' %}
+              <span class="badge bg-warning text-dark">Low</span>
+              {% else %}
+              <span class="badge bg-danger">Critical</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="pct-bar-wrap">
+            <div class="pct-bar" style="height:10px">
+              <div class="pct-bar-fill {{ stat.status }}" style="width:{{ stat.percentage }}%"></div>
+            </div>
+            <span class="pct-text {% if stat.status == 'danger' %}text-danger{% elif stat.status == 'warning' %}text-warning{% else %}text-success{% endif %}">{{ stat.percentage }}%</span>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center text-muted py-3">No subjects enrolled yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Chart -->
+  <div class="col-lg-5">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-bar-chart text-primary"></i> Monthly Overview</div>
+      </div>
+      <div class="chart-container">
+        <canvas id="attendanceChart" data-stats='{{ monthly_stats }}'></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Attendance -->
+  <div class="col-lg-7">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-clock-history"></i> Recent Attendance</div>
+        <a href="{% url 'attendance_report' %}" class="btn btn-sm btn-outline-secondary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Subject</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in recent_records %}
+            <tr>
+              <td>{{ record.date|date:"d M Y" }}</td>
+              <td>{{ record.subject.name }}</td>
+              <td><span class="att-badge {{ record.status }}">{{ record.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-center text-muted py-3">No records yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leave Requests -->
+  <div class="col-lg-5">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-file-earmark-text"></i> Leave Requests</div>
+        <a href="{% url 'apply_leave' %}" class="btn btn-sm btn-primary">+ Apply</a>
+      </div>
+      <div class="section-card-body p-0">
+        {% for leave in leave_requests %}
+        <div class="p-3 border-bottom">
+          <div class="d-flex justify-content-between">
+            <div>
+              <div class="fw-600 mb-1">{{ leave.subject.name }}</div>
+              <small class="text-muted">{{ leave.from_date|date:"d M" }} – {{ leave.to_date|date:"d M Y" }}</small>
+            </div>
+            <span class="badge {% if leave.status == 'approved' %}bg-success{% elif leave.status == 'rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+              {{ leave.get_status_display }}
+            </span>
+          </div>
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted">No leave requests</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login – AttendX</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background: linear-gradient(135deg,#1a3c5e 0%,#2563a8 50%,#1e3a5f 100%); font-family:'Segoe UI',sans-serif; }
+.login-container { width:100%; max-width:440px; padding:1rem; }
+.login-card { background:#fff; border-radius:20px; padding:2.5rem; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+.brand { text-align:center; margin-bottom:2rem; }
+.brand h2 { font-weight:900; font-size:2rem; color:#1a3c5e; letter-spacing:1px; }
+.brand span { color:#f97316; }
+.brand p { color:#64748b; font-size:.875rem; margin:0; }
+.form-label { font-weight:600; font-size:.82rem; color:#1e293b; }
+.form-control { border:1.5px solid #e2e8f0; border-radius:10px; padding:.65rem 1rem; transition:.2s; }
+.form-control:focus { border-color:#2563a8; box-shadow:0 0 0 3px rgba(37,99,168,.15); }
+.input-group-text { border:1.5px solid #e2e8f0; background:#f8fafc; border-radius:10px 0 0 10px; }
+.btn-login { background:linear-gradient(135deg,#1a3c5e,#2563a8); color:#fff; border:none;
+  border-radius:10px; padding:.75rem; font-weight:700; font-size:1rem; width:100%;
+  transition:.2s; letter-spacing:.5px; }
+.btn-login:hover { opacity:.9; transform:translateY(-1px); box-shadow:0 6px 20px rgba(37,99,168,.4); }
+.role-badges { display:flex; gap:.5rem; justify-content:center; flex-wrap:wrap; margin-top:1.25rem; }
+.role-badge { background:#f0f4f8; color:#1a3c5e; padding:.3rem .8rem; border-radius:20px;
+  font-size:.72rem; font-weight:600; border:1px solid #e2e8f0; }
+.alert { border-radius:10px; font-size:.875rem; }
+</style>
+</head>
+<body>
+<div class="login-container">
+  <div class="login-card">
+    <div class="brand">
+      <h2><span>Attend</span>X</h2>
+      <p>Attendance Management System</p>
+    </div>
+    {% if form.errors %}
+    <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-2"></i>Invalid username or password.</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label">Username</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-user text-muted"></i></span>
+          <input type="text" name="username" class="form-control" placeholder="Enter username" required autofocus style="border-radius:0 10px 10px 0;border-left:0;">
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label">Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-lock text-muted"></i></span>
+          <input type="password" name="password" id="pwd" class="form-control" placeholder="Enter password" required style="border-radius:0 10px 10px 0;border-left:0;border-right:0;">
+          <span class="input-group-text" onclick="togglePwd()" style="cursor:pointer;border-radius:0 10px 10px 0;border-left:0;">
+            <i class="fas fa-eye text-muted" id="eye-icon"></i>
+          </span>
+        </div>
+      </div>
+      <button type="submit" class="btn-login"><i class="fas fa-sign-in-alt me-2"></i>Sign In</button>
+    </form>
+    <div class="role-badges">
+      <span class="role-badge"><i class="fas fa-user-shield me-1"></i>Admin</span>
+      <span class="role-badge"><i class="fas fa-chalkboard-teacher me-1"></i>Teacher</span>
+      <span class="role-badge"><i class="fas fa-user-graduate me-1"></i>Student</span>
+    </div>
+  </div>
+</div>
+<script>
+function togglePwd() {
+  const p = document.getElementById('pwd');
+  const i = document.getElementById('eye-icon');
+  p.type = p.type === 'password' ? 'text' : 'password';
+  i.className = p.type === 'password' ? 'fas fa-eye text-muted' : 'fas fa-eye-slash text-muted';
+}
+</script>
+</body>
+</html>

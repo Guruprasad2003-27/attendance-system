@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Attendance Report – AttendX{% endblock %}
+{% block page_title %}Attendance Report{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Attendance Report</h1>
+    <p>Filter, search and export attendance records.</p>
+  </div>
+  <a href="?{{ request.GET.urlencode }}&export=excel" class="btn btn-success d-flex align-items-center gap-2">
+    <i class="bi bi-file-earmark-excel"></i> Export to Excel
+  </a>
+</div>
+
+<!-- Filters -->
+<div class="section-card mb-4">
+  <div class="section-card-header">
+    <div class="section-card-title"><i class="bi bi-funnel"></i> Filters</div>
+    <a href="{% url 'attendance_report' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+  </div>
+  <div class="section-card-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">Subject</label>
+        {{ form.subject }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Department</label>
+        {{ form.department }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">From Date</label>
+        {{ form.from_date }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">To Date</label>
+        {{ form.to_date }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Status</label>
+        {{ form.status }}
+      </div>
+      <div class="col-md-1 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-search"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-grid"></i></div>
+      <div><div class="stat-label">Total Records</div><div class="stat-value">{{ total_records }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-check-circle"></i></div>
+      <div><div class="stat-label">Present</div><div class="stat-value">{{ stats.present }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="bi bi-x-circle"></i></div>
+      <div><div class="stat-label">Absent</div><div class="stat-value">{{ stats.absent }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon {% if stats.percentage >= 75 %}green{% elif stats.percentage >= 60 %}yellow{% else %}red{% endif %}">
+        <i class="bi bi-percent"></i>
+      </div>
+      <div><div class="stat-label">Attendance %</div><div class="stat-value">{{ stats.percentage }}%</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Records Table -->
+<div class="section-card">
+  <div class="section-card-header">
+    <div class="section-card-title"><i class="bi bi-table"></i> Records ({{ total_records }})</div>
+    <input type="text" id="tableSearch" class="form-control form-control-sm" placeholder="Quick search..." style="width:200px">
+  </div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Roll No.</th>
+          <th>Student Name</th>
+          <th>Subject</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in records %}
+        <tr class="searchable-row">
+          <td class="text-muted">{{ forloop.counter }}</td>
+          <td><code>{{ record.student.roll_number }}</code></td>
+          <td>{{ record.student.user.get_full_name }}</td>
+          <td>{{ record.subject.name }}</td>
+          <td>{{ record.date|date:"d M Y" }}</td>
+          <td><span class="att-badge {{ record.status }}">{{ record.get_status_display }}</span></td>
+          <td class="text-muted">{{ record.remarks|default:"–" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+            No records found for the selected filters.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if records.has_other_pages %}
+  <div class="p-3 border-top d-flex justify-content-center">
+    <nav>
+      <ul class="pagination mb-0">
+        {% if records.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ records.previous_page_number }}&{{ request.GET.urlencode }}">‹</a>
+        </li>
+        {% endif %}
+        {% for num in records.paginator.page_range %}
+        <li class="page-item {% if records.number == num %}active{% endif %}">
+          <a class="page-link" href="?page={{ num }}&{{ request.GET.urlencode }}">{{ num }}</a>
+        </li>
+        {% endfor %}
+        {% if records.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ records.next_page_number }}&{{ request.GET.urlencode }}">›</a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

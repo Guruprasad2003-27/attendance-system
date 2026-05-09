@@ -1,0 +1,120 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Student Dashboard – AttendX{% endblock %}
+{% block page_title %}My Attendance{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card {% if overall_percentage >= 75 %}bg-green-grad{% elif overall_percentage >= 60 %}bg-accent-grad{% else %}bg-rose-grad{% endif %}">
+      <p>Overall Attendance</p><h3>{{ overall_percentage }}%</h3>
+      <div class="bg-icon"><i class="fas fa-chart-pie"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-primary-grad">
+      <p>Total Classes</p><h3>{{ total_classes }}</h3>
+      <div class="bg-icon"><i class="fas fa-calendar"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-teal-grad">
+      <p>Present</p><h3>{{ total_present }}</h3>
+      <div class="bg-icon"><i class="fas fa-check-circle"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-rose-grad">
+      <p>Absent</p><h3>{{ total_classes|add:"-"|add:total_present }}</h3>
+      <div class="bg-icon"><i class="fas fa-times-circle"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card p-3 mb-3">
+      <h6 class="fw-700 mb-3"><i class="fas fa-chart-bar me-2 text-primary"></i>Subject-wise Attendance</h6>
+      <canvas id="subjChart" height="100"></canvas>
+    </div>
+
+    <div class="card p-3">
+      <h6 class="fw-700 mb-3"><i class="fas fa-history me-2 text-primary"></i>Recent Records</h6>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead><tr><th>Subject</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for r in recent_records %}
+          <tr>
+            <td>{{ r.subject.name }}</td>
+            <td>{{ r.session.date|date:"d M Y" }}</td>
+            <td><span class="badge-{{ r.status }}">{{ r.status|capfirst }}</span></td>
+          </tr>
+          {% empty %}<tr><td colspan="3" class="text-center text-muted py-3">No records found</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-3 mb-3">
+      <h6 class="fw-700 mb-3"><i class="fas fa-book me-2 text-primary"></i>Subject Breakdown</h6>
+      {% for stat in subject_stats %}
+      <div class="mb-3 p-2 rounded" style="background:#f8fafc;">
+        <div class="d-flex justify-content-between mb-1">
+          <span style="font-size:.82rem;font-weight:600;">{{ stat.subject.name }}</span>
+          <span class="{% if stat.percentage >= 75 %}pct-good{% elif stat.percentage >= 60 %}pct-warning{% else %}pct-danger{% endif %}">{{ stat.percentage }}%</span>
+        </div>
+        <div class="pct-bar mb-1">
+          <div class="pct-bar-fill" style="width:{{ stat.percentage }}%;background:{% if stat.percentage >= 75 %}#10b981{% elif stat.percentage >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+        </div>
+        <div style="font-size:.72rem;color:#64748b;">
+          {{ stat.present }} present / {{ stat.total }} total
+          {% if stat.percentage < 75 %}
+          | <span class="text-danger">Need {{ stat.total|add:"5" }} more classes to reach 75%</span>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}<p class="text-muted text-center py-2" style="font-size:.875rem;">No attendance records yet</p>
+      {% endfor %}
+    </div>
+
+    <div class="card p-3">
+      <h6 class="fw-700 mb-3"><i class="fas fa-info-circle me-2 text-primary"></i>Student Info</h6>
+      <table class="table table-sm table-borderless" style="font-size:.82rem;">
+        <tr><td class="text-muted">Name</td><td class="fw-600">{{ student.user.get_full_name }}</td></tr>
+        <tr><td class="text-muted">Roll No</td><td class="fw-600">{{ student.roll_number }}</td></tr>
+        <tr><td class="text-muted">Department</td><td class="fw-600">{{ student.department.name }}</td></tr>
+        <tr><td class="text-muted">Semester</td><td class="fw-600">{{ student.semester }}</td></tr>
+        <tr><td class="text-muted">Year</td><td class="fw-600">{{ student.year_of_joining }}</td></tr>
+      </table>
+      {% if overall_percentage < 75 %}
+      <div class="alert alert-warning alert-sm py-2 mt-2" style="font-size:.8rem;">
+        <i class="fas fa-exclamation-triangle me-1"></i>
+        Your attendance is below 75%. Please attend more classes.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const labels = [{% for s in subject_stats %}'{{ s.subject.name }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+const pcts = [{% for s in subject_stats %}{{ s.percentage }}{% if not forloop.last %},{% endif %}{% endfor %}];
+new Chart(document.getElementById('subjChart'), {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{ label: 'Attendance %', data: pcts,
+      backgroundColor: pcts.map(v => v>=75?'rgba(16,185,129,.8)':v>=60?'rgba(245,158,11,.8)':'rgba(239,68,68,.8)'),
+      borderRadius: 8, borderSkipped: false }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend:{display:false} },
+    scales: { y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}} }
+  }
+});
+</script>
+{% endblock %}

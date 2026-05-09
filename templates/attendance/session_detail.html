@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Session Detail – AttendX{% endblock %}
+{% block page_title %}Session Detail{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ session.subject.name }}</h1>
+    <p>{{ session.date|date:"l, d F Y" }} · {{ session.start_time|time:"H:i" }} – {{ session.end_time|time:"H:i" }} · By {{ session.teacher.get_full_name }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if not session.is_completed %}
+    <a href="{% url 'mark_attendance' session.id %}" class="btn-primary-custom">
+      <i class="bi bi-pencil-square"></i> Edit Attendance
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Summary -->
+<div class="row g-3 mb-4">
+  {% with s=session.get_attendance_summary %}
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-people"></i></div>
+      <div><div class="stat-label">Total</div><div class="stat-value">{{ s.total }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-check-circle"></i></div>
+      <div><div class="stat-label">Present</div><div class="stat-value">{{ s.present }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="bi bi-x-circle"></i></div>
+      <div><div class="stat-label">Absent</div><div class="stat-value">{{ s.absent }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon {% if s.percentage >= 75 %}green{% else %}red{% endif %}"><i class="bi bi-percent"></i></div>
+      <div><div class="stat-label">Present %</div><div class="stat-value">{{ s.percentage }}%</div></div>
+    </div>
+  </div>
+
+  <!-- Donut Chart -->
+  <div class="col-md-4">
+    <div class="section-card h-100">
+      <div class="section-card-header"><div class="section-card-title">Overview</div></div>
+      <div class="chart-container">
+        <canvas id="sessionDonut" data-summary='{"present":{{ s.present }},"absent":{{ s.absent }},"late":{{ s.late }},"excused":{{ s.excused }}}'></canvas>
+      </div>
+    </div>
+  </div>
+  {% endwith %}
+
+  <div class="col-md-8">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-people"></i> Attendance Records</div>
+        <input type="text" id="tableSearch" class="form-control form-control-sm" placeholder="Search..." style="width:180px">
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Roll No.</th><th>Name</th><th>Status</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for record in records %}
+            <tr class="searchable-row">
+              <td><code>{{ record.student.roll_number }}</code></td>
+              <td>{{ record.student.user.get_full_name }}</td>
+              <td><span class="att-badge {{ record.status }}">{{ record.get_status_display }}</span></td>
+              <td class="text-muted">{{ record.remarks|default:"–" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-4 text-muted">No records</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

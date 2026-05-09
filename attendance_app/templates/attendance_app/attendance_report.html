@@ -1,0 +1,82 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Attendance Report – AttendX{% endblock %}
+{% block page_title %}Attendance Report{% endblock %}
+{% block content %}
+<div class="card p-3 mb-3">
+  <h6 class="fw-700 mb-3"><i class="fas fa-filter me-2 text-primary"></i>Filter Report</h6>
+  <form method="get">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">Department</label>{{ form.department }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Subject</label>{{ form.subject }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Semester</label>{{ form.semester }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">From</label>{{ form.date_from }}
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">To</label>{{ form.date_to }}
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-3">
+      <button type="submit" class="btn btn-primary-custom"><i class="fas fa-search me-2"></i>Generate</button>
+      {% if report_data %}
+      <a href="{% url 'export_attendance' %}?{{ request.GET.urlencode }}" class="btn btn-accent">
+        <i class="fas fa-file-excel me-2"></i>Export Excel
+      </a>
+      {% endif %}
+      <a href="{% url 'attendance_report' %}" class="btn btn-outline-secondary">Clear</a>
+    </div>
+  </form>
+</div>
+
+{% if report_data %}
+<div class="card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-700 mb-0"><i class="fas fa-table me-2 text-primary"></i>Results ({{ report_data|length }} students)</h6>
+    <div class="d-flex gap-3" style="font-size:.8rem;">
+      <span style="color:#059669;"><i class="fas fa-circle me-1"></i>≥75% Good</span>
+      <span style="color:#d97706;"><i class="fas fa-circle me-1"></i>60-74% Warning</span>
+      <span style="color:#dc2626;"><i class="fas fa-circle me-1"></i>&lt;60% Critical</span>
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead><tr><th>Roll No</th><th>Student Name</th><th>Department</th><th>Semester</th><th>Total</th><th>Present</th><th>Absent</th><th>Attendance %</th></tr></thead>
+      <tbody>
+      {% for r in report_data %}
+      <tr>
+        <td><strong>{{ r.student.roll_number }}</strong></td>
+        <td><a href="{% url 'student_detail' r.student.pk %}">{{ r.student.user.get_full_name }}</a></td>
+        <td>{{ r.student.department.code }}</td>
+        <td>Sem {{ r.student.semester }}</td>
+        <td>{{ r.total }}</td>
+        <td style="color:#059669;font-weight:600;">{{ r.present }}</td>
+        <td style="color:#dc2626;font-weight:600;">{{ r.absent }}</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="pct-bar" style="width:60px;">
+              <div class="pct-bar-fill" style="width:{{ r.percentage }}%;background:{% if r.status == 'good' %}#10b981{% elif r.status == 'warning' %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+            </div>
+            <span class="pct-{{ r.status }}">{{ r.percentage }}%</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% elif request.GET %}
+<div class="alert alert-info"><i class="fas fa-info-circle me-2"></i>No records found for the selected filters.</div>
+{% else %}
+<div class="card p-5 text-center">
+  <i class="fas fa-chart-bar text-muted" style="font-size:3rem;margin-bottom:1rem;"></i>
+  <p class="text-muted">Use the filters above to generate an attendance report.</p>
+</div>
+{% endif %}
+{% endblock %}

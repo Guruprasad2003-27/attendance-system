@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Teacher Dashboard – AttendX{% endblock %}
+{% block page_title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Hello, {{ request.user.first_name }} 👋</h1>
+    <p>Manage your sessions and track student attendance.</p>
+  </div>
+  <a href="{% url 'create_session' %}" class="btn-primary-custom">
+    <i class="bi bi-plus-circle"></i> New Session
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-book"></i></div>
+      <div><div class="stat-label">My Subjects</div><div class="stat-value">{{ subjects.count }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-calendar-check"></i></div>
+      <div><div class="stat-label">Total Sessions</div><div class="stat-value">{{ total_sessions }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon yellow"><i class="bi bi-calendar-day"></i></div>
+      <div><div class="stat-label">Today</div><div class="stat-value">{{ today_sessions.count }}</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="bi bi-file-earmark-text"></i></div>
+      <div><div class="stat-label">Pending Leaves</div><div class="stat-value">{{ pending_leaves }}</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-book text-primary"></i> My Subjects</div>
+      </div>
+      <div class="section-card-body p-0">
+        {% for subj in subjects %}
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-600">{{ subj.name }}</div>
+            <small class="text-muted">{{ subj.code }} · {{ subj.department }}</small>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{% url 'create_session' %}" class="btn btn-sm btn-primary">Mark</a>
+            <a href="{% url 'attendance_report' %}?subject={{ subj.id }}" class="btn btn-sm btn-outline-secondary">Report</a>
+          </div>
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted">No subjects assigned yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-clock-history"></i> Recent Sessions</div>
+        <a href="{% url 'sessions_list' %}" class="btn btn-sm btn-outline-secondary">All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Subject</th><th>Date</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for session in recent_sessions %}
+            <tr>
+              <td>{{ session.subject.code }}</td>
+              <td>{{ session.date|date:"d M" }}</td>
+              <td>
+                {% if session.is_completed %}
+                <span class="badge bg-success">Done</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{% url 'session_detail' session.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No sessions yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-lightning text-warning"></i> Quick Actions</div>
+      </div>
+      <div class="section-card-body">
+        <div class="quick-actions">
+          <a href="{% url 'create_session' %}" class="quick-action-btn">
+            <i class="bi bi-calendar-plus"></i><span>New Session</span>
+          </a>
+          <a href="{% url 'sessions_list' %}" class="quick-action-btn">
+            <i class="bi bi-calendar3"></i><span>My Sessions</span>
+          </a>
+          <a href="{% url 'attendance_report' %}" class="quick-action-btn">
+            <i class="bi bi-bar-chart-line"></i><span>View Reports</span>
+          </a>
+          <a href="{% url 'leave_requests' %}" class="quick-action-btn">
+            <i class="bi bi-file-earmark-check"></i><span>Leave Requests</span>
+          </a>
+          <a href="{% url 'attendance_report' %}?export=excel" class="quick-action-btn">
+            <i class="bi bi-file-earmark-excel"></i><span>Export Excel</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

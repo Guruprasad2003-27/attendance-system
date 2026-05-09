@@ -1,0 +1,82 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Mark Attendance – AttendX{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+{% block content %}
+<div class="card p-3 mb-3">
+  <div class="row g-3">
+    <div class="col-md-3"><small class="text-muted d-block">Subject</small><strong>{{ session.subject.name }}</strong></div>
+    <div class="col-md-3"><small class="text-muted d-block">Date</small><strong>{{ session.date|date:"d M Y" }}</strong></div>
+    <div class="col-md-3"><small class="text-muted d-block">Department</small><strong>{{ session.department.name }}</strong></div>
+    <div class="col-md-3"><small class="text-muted d-block">Semester</small><strong>{{ session.semester }}</strong></div>
+  </div>
+</div>
+
+<div class="card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-700 mb-0"><i class="fas fa-users me-2 text-primary"></i>Students ({{ records.count }})</h6>
+    <div class="d-flex gap-2">
+      <button class="btn btn-sm btn-success" onclick="markAll('present')"><i class="fas fa-check me-1"></i>All Present</button>
+      <button class="btn btn-sm btn-danger" onclick="markAll('absent')"><i class="fas fa-times me-1"></i>All Absent</button>
+    </div>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Roll No</th><th>Student Name</th><th>Status</th><th>Remarks</th></tr></thead>
+        <tbody>
+        {% for record in records %}
+        <tr id="row-{{ record.student.id }}">
+          <td>{{ forloop.counter }}</td>
+          <td><strong>{{ record.student.roll_number }}</strong></td>
+          <td>{{ record.student.user.get_full_name }}</td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              {% for val, label in record.STATUS_CHOICES %}
+              <label class="status-btn" style="cursor:pointer;">
+                <input type="radio" name="status_{{ record.student.id }}" value="{{ val }}"
+                  {% if record.status == val %}checked{% endif %} hidden
+                  onchange="updateRow({{ record.student.id }}, '{{ val }}')">
+                <span class="badge-{{ val }}" style="padding:.3rem .7rem;cursor:pointer;">{{ label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </td>
+          <td>
+            <input type="text" name="remarks_{{ record.student.id }}" class="form-control form-control-sm"
+              placeholder="Optional" value="{{ record.remarks }}" style="min-width:120px;">
+          </td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">No students enrolled</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary-custom"><i class="fas fa-save me-2"></i>Save Attendance</button>
+      <a href="{% url 'session_list' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function markAll(status) {
+  document.querySelectorAll(`input[type=radio][value=${status}]`).forEach(r => {
+    r.checked = true;
+    const sid = r.name.replace('status_','');
+    updateRow(sid, status);
+  });
+}
+function updateRow(sid, status) {
+  const row = document.getElementById('row-'+sid);
+  if (!row) return;
+  row.style.background = {present:'#f0fdf4',absent:'#fff5f5',late:'#fffbeb',excused:'#eff6ff'}[status]||'';
+}
+// Init row colors
+document.querySelectorAll('input[type=radio]:checked').forEach(r => {
+  const sid = r.name.replace('status_','');
+  updateRow(sid, r.value);
+});
+</script>
+{% endblock %}

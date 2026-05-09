@@ -1,0 +1,28 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Subjects – AttendX{% endblock %}
+{% block page_title %}Subjects{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <a href="{% url 'add_subject' %}" class="btn btn-primary-custom"><i class="fas fa-plus me-2"></i>Add Subject</a>
+</div>
+<div class="card p-3">
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Subject Name</th><th>Code</th><th>Department</th><th>Credits</th><th>Teachers</th></tr></thead>
+      <tbody>
+      {% for s in subjects %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td><strong>{{ s.name }}</strong></td>
+        <td><span class="badge bg-secondary">{{ s.code }}</span></td>
+        <td>{{ s.department.name }}</td>
+        <td>{{ s.credits }}</td>
+        <td>{% for t in s.teachers.all %}<small class="me-1">{{ t.user.get_full_name }}</small>{% endfor %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No subjects yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Add – AttendX{% endblock %}
+{% block page_title %}Add Record{% endblock %}
+{% block content %}
+<div class="form-card">
+  <div class="card p-4">
+    <h5 class="fw-700 mb-4"><i class="fas fa-plus-circle me-2 text-primary"></i>Add New Record</h5>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="text-danger" style="font-size:.8rem;">{{ field.errors }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="d-flex gap-2 mt-2">
+        <button type="submit" class="btn btn-primary-custom"><i class="fas fa-save me-2"></i>Save</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

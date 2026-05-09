@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard – AttendX{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Welcome back, {{ request.user.get_full_name }}! Here's what's happening today.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'create_session' %}" class="btn-primary-custom">
+      <i class="bi bi-plus-circle"></i> New Session
+    </a>
+    <a href="{% url 'attendance_report' %}?export=excel" class="btn btn-outline-success btn-sm d-flex align-items-center gap-1">
+      <i class="bi bi-file-earmark-excel"></i> Export
+    </a>
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-people"></i></div>
+      <div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-value">{{ total_students }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-person-workspace"></i></div>
+      <div>
+        <div class="stat-label">Teachers</div>
+        <div class="stat-value">{{ total_teachers }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon yellow"><i class="bi bi-book"></i></div>
+      <div>
+        <div class="stat-label">Subjects</div>
+        <div class="stat-value">{{ total_subjects }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon cyan"><i class="bi bi-building"></i></div>
+      <div>
+        <div class="stat-label">Departments</div>
+        <div class="stat-value">{{ total_departments }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Today's Sessions -->
+  <div class="col-lg-6">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title">
+          <i class="bi bi-calendar-day text-primary"></i>
+          Today's Sessions ({{ today|date:"M d" }})
+        </div>
+        <span class="badge bg-primary">{{ today_sessions.count }}</span>
+      </div>
+      <div class="section-card-body p-0">
+        {% if today_sessions %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Teacher</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for session in today_sessions %}
+              <tr>
+                <td><strong>{{ session.subject.code }}</strong><br><small class="text-muted">{{ session.subject.name }}</small></td>
+                <td>{{ session.teacher.get_full_name }}</td>
+                <td><span style="font-family:monospace">{{ session.start_time|time:"H:i" }}</span></td>
+                <td>
+                  {% if session.is_completed %}
+                  <span class="badge bg-success">Done</span>
+                  {% else %}
+                  <span class="badge bg-warning">Pending</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted">
+          <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+          No sessions scheduled today
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Low Attendance Alert -->
+  <div class="col-lg-6">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title">
+          <i class="bi bi-exclamation-triangle text-warning"></i>
+          Low Attendance Students
+        </div>
+        <small class="text-muted">Below 75%</small>
+      </div>
+      <div class="section-card-body p-0">
+        {% if low_attendance %}
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <tbody>
+              {% for item in low_attendance %}
+              <tr>
+                <td>
+                  <div class="fw-600">{{ item.student.user.get_full_name }}</div>
+                  <small class="text-muted">{{ item.student.roll_number }}</small>
+                </td>
+                <td>
+                  <div class="pct-bar-wrap">
+                    <div class="pct-bar">
+                      <div class="pct-bar-fill {% if item.percentage >= 60 %}warning{% else %}danger{% endif %}"
+                           style="width:{{ item.percentage }}%"></div>
+                    </div>
+                    <span class="pct-text text-danger">{{ item.percentage }}%</span>
+                  </div>
+                </td>
+                <td>
+                  <a href="{% url 'student_detail' item.student.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted">
+          <i class="bi bi-check-circle text-success fs-3 d-block mb-2"></i>
+          All students have good attendance!
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="col-12">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-lightning text-warning"></i> Quick Actions</div>
+      </div>
+      <div class="section-card-body">
+        <div class="quick-actions">
+          <a href="{% url 'add_user' %}" class="quick-action-btn">
+            <i class="bi bi-person-plus"></i><span>Add User</span>
+          </a>
+          <a href="{% url 'add_subject' %}" class="quick-action-btn">
+            <i class="bi bi-book-half"></i><span>Add Subject</span>
+          </a>
+          <a href="{% url 'add_department' %}" class="quick-action-btn">
+            <i class="bi bi-building-add"></i><span>Add Department</span>
+          </a>
+          <a href="{% url 'create_session' %}" class="quick-action-btn">
+            <i class="bi bi-calendar-plus"></i><span>New Session</span>
+          </a>
+          <a href="{% url 'attendance_report' %}?export=excel" class="quick-action-btn">
+            <i class="bi bi-file-earmark-excel"></i><span>Export Excel</span>
+          </a>
+          <a href="{% url 'leave_requests' %}" class="quick-action-btn">
+            <i class="bi bi-file-earmark-check"></i><span>Leave Requests</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Sessions -->
+  <div class="col-12">
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-clock-history text-muted"></i> Recent Sessions</div>
+        <a href="{% url 'sessions_list' %}" class="btn btn-sm btn-outline-secondary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Teacher</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for session in recent_sessions %}
+            <tr>
+              <td><strong>{{ session.subject.name }}</strong><br><small class="text-muted">{{ session.subject.code }}</small></td>
+              <td>{{ session.teacher.get_full_name }}</td>
+              <td>{{ session.date|date:"d M Y" }}</td>
+              <td><span style="font-family:monospace">{{ session.start_time|time:"H:i" }} – {{ session.end_time|time:"H:i" }}</span></td>
+              <td>
+                {% if session.is_completed %}
+                <span class="badge bg-success">Completed</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{% url 'session_detail' session.id %}" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No sessions yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

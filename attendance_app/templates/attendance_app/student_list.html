@@ -1,0 +1,48 @@
+{% extends 'attendance_app/base.html' %}
+{% block title %}Students – AttendX{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <form class="d-flex gap-2" method="get">
+    <select name="department" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Departments</option>
+      {% for d in departments %}<option value="{{ d.id }}" {% if request.GET.department == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+    </select>
+    <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Semesters</option>
+      {% for i in "12345678" %}<option value="{{ i }}" {% if request.GET.semester == i %}selected{% endif %}>Sem {{ i }}</option>{% endfor %}
+    </select>
+  </form>
+  {% if user.is_superuser or user.profile.role == 'admin' %}
+  <a href="{% url 'add_student' %}" class="btn btn-primary-custom"><i class="fas fa-user-plus me-2"></i>Add Student</a>
+  {% endif %}
+</div>
+<div class="card p-3">
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Roll No</th><th>Name</th><th>Department</th><th>Semester</th><th>Attendance</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for item in students_data %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td><strong>{{ item.student.roll_number }}</strong></td>
+        <td>{{ item.student.user.get_full_name }}</td>
+        <td>{{ item.student.department.code }}</td>
+        <td>Sem {{ item.student.semester }}</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="pct-bar" style="width:70px;">
+              <div class="pct-bar-fill" style="width:{{ item.percentage }}%;background:{% if item.percentage >= 75 %}#10b981{% elif item.percentage >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+            </div>
+            <span class="{% if item.percentage >= 75 %}pct-good{% elif item.percentage >= 60 %}pct-warning{% else %}pct-danger{% endif %}">{{ item.percentage }}%</span>
+          </div>
+        </td>
+        <td><a href="{% url 'student_detail' item.student.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No students found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
